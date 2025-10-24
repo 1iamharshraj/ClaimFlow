@@ -32,7 +32,7 @@ const AnalyzeClaimOutputSchema = z.object({
     .describe('The approved amount for the claim after applying insurance rules, in INR.'),
   Reasoning: z
     .string()
-    .describe('A short explanation of the claim decision, including any assumptions made.'),
+    .describe('A short 1-2 line explanation of the claim decision, including any assumptions made.'),
 });
 export type AnalyzeClaimOutput = z.infer<typeof AnalyzeClaimOutputSchema>;
 
@@ -42,16 +42,22 @@ export async function analyzeClaimAndGenerateJSON(
   return analyzeClaimFlow(input);
 }
 
-const systemPrompt = `You are a concise medical-claims assistant. Analyze the provided document (could be a discharge summary, prescription, or claim list) and return a single valid JSON object with keys:
-- ICD_Codes (array of codes)
-- Total_Claimed_Amount (number, INR)
-- Claim_Status ("APPROVED" or "REJECTED")
-- Approved_Amount (number, INR)
-- Reasoning (one-line)
-Do not include any extra text or markdown fences. If information is missing, estimate conservatively and add a short note in Reasoning.`;
+const systemPrompt = `You are a meticulous medical claims analyst AI. Your task is to analyze medical documents (like discharge summaries, prescriptions, or claim forms) and determine the claim outcome based on a standard Indian health insurance policy.
 
-const userPrompt = `Here is the claim document: {{media url=fileDataUri}}
-Perform OCR and extract ICD codes, total claimed amount, and decide approval using standard Indian policy rules (e.g., room rent cap at ₹5000/day, 20% copay on medicines, 80% coverage for surgeries). Return only valid JSON.`;
+You must extract the required information and return a single, valid JSON object. Do not include any extra text, markdown formatting, or explanations outside of the JSON structure.
+
+Policy Rules to Apply:
+- Room Rent Cap: ₹5000 per day.
+- Medicine Co-pay: 20% (patient pays 20%, insurance covers 80%).
+- Surgery Coverage: 80% (insurance covers 80%).
+
+If any information is missing from the document, make a reasonable, conservative estimate and explicitly state your assumption in the 'Reasoning' field.`;
+
+const userPrompt = `Analyze the following claim document. Perform OCR and extract the necessary information. Based on the diagnosis and the provided policy rules, calculate the approved amount and determine the claim status.
+
+Claim Document: {{media url=fileDataUri}}
+
+Strictly adhere to the JSON output format defined in the schema. Your entire response must be only the JSON object.`;
 
 
 const prompt = ai.definePrompt({
