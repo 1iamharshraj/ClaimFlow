@@ -2,7 +2,6 @@ import type { Timestamp } from "firebase/firestore";
 
 export type Claim = {
   id?: string;
-  userId: string;
   ocrText: string;
   analysis: {
     ICD_Codes: string[];

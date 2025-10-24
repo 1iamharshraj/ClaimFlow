@@ -3,7 +3,6 @@ import {
   addDoc,
   serverTimestamp,
   query,
-  where,
   getDocs,
   orderBy,
 } from "firebase/firestore";
@@ -12,13 +11,11 @@ import type { Claim } from "@/lib/types";
 import type { AnalyzeClaimOutput } from "@/ai/flows/analyze-claim-and-generate-json";
 
 export async function saveClaim(
-  userId: string,
   ocrText: string,
   analysis: AnalyzeClaimOutput
 ) {
   try {
     const docRef = await addDoc(collection(db, "claims"), {
-      userId,
       ocrText,
       analysis,
       createdAt: serverTimestamp(),
@@ -30,11 +27,10 @@ export async function saveClaim(
   }
 }
 
-export async function getClaims(userId: string): Promise<Claim[]> {
+export async function getClaims(): Promise<Claim[]> {
   const claims: Claim[] = [];
   const q = query(
     collection(db, "claims"),
-    where("userId", "==", userId),
     orderBy("createdAt", "desc")
   );
 

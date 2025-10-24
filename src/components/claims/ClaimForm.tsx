@@ -7,8 +7,6 @@ import * as z from "zod";
 import { Loader2 } from "lucide-react";
 
 import { analyzeClaimAction } from "@/app/actions";
-import { useAuth } from "@/lib/hooks/use-auth";
-import { saveClaim } from "@/lib/firebase/firestore";
 import type { AnalyzeClaimOutput } from "@/ai/flows/analyze-claim-and-generate-json";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { ClaimResultCard } from "./ClaimResultCard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { saveClaim } from "@/lib/firebase/firestore";
 
 const formSchema = z.object({
   ocrText: z
@@ -35,7 +34,6 @@ const formSchema = z.object({
 export function ClaimForm() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalyzeClaimOutput | null>(null);
-  const { user } = useAuth();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -53,16 +51,14 @@ export function ClaimForm() {
 
     if (actionResult.success && actionResult.data) {
       setResult(actionResult.data);
-      if (user) {
-        try {
-          await saveClaim(user.uid, values.ocrText, actionResult.data);
-        } catch (error) {
-           toast({
-            variant: "destructive",
-            title: "Error Saving Claim",
-            description: "The analysis was successful, but the claim could not be saved to your history.",
-          });
-        }
+      try {
+        await saveClaim(values.ocrText, actionResult.data);
+      } catch (error) {
+         toast({
+          variant: "destructive",
+          title: "Error Saving Claim",
+          description: "The analysis was successful, but the claim could not be saved to your history.",
+        });
       }
     } else {
       toast({

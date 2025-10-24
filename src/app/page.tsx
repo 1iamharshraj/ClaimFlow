@@ -1,5 +1,11 @@
-import { redirect } from 'next/navigation';
+"use client";
+
+import { ClaimForm } from "@/components/claims/ClaimForm";
 
 export default function RootPage() {
-  redirect('/login');
+  return (
+    <div className="container mx-auto">
+      <ClaimForm />
+    </div>
+  );
 }

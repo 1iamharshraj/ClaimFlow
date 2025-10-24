@@ -1,5 +1,4 @@
 import { Logo } from "@/components/Logo";
-import { UserNav } from "@/components/layout/UserNav";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export function Header() {
@@ -10,7 +9,7 @@ export function Header() {
         <Logo />
       </div>
       <div className="flex w-full items-center justify-end gap-4">
-        <UserNav />
+        {/* UserNav removed */}
       </div>
     </header>
   );

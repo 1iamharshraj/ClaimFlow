@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAuth } from "@/lib/hooks/use-auth";
 import { getClaims } from "@/lib/firebase/firestore";
 import type { Claim } from "@/lib/types";
 
@@ -19,25 +18,22 @@ import { format } from "date-fns";
 import { CheckCircle, XCircle } from "lucide-react";
 
 export function ClaimHistoryClient() {
-  const { user } = useAuth();
   const [claims, setClaims] = useState<Claim[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchClaims() {
-      if (user) {
-        try {
-          const userClaims = await getClaims(user.uid);
-          setClaims(userClaims);
-        } catch (error) {
-          console.error("Failed to fetch claims:", error);
-        } finally {
-          setLoading(false);
-        }
+      try {
+        const userClaims = await getClaims();
+        setClaims(userClaims);
+      } catch (error) {
+        console.error("Failed to fetch claims:", error);
+      } finally {
+        setLoading(false);
       }
     }
     fetchClaims();
-  }, [user]);
+  }, []);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
