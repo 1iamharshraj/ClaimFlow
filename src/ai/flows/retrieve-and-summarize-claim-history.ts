@@ -1,0 +1,64 @@
+'use server';
+
+/**
+ * @fileOverview Retrieves and summarizes claim history for a user.
+ *
+ * - retrieveAndSummarizeClaimHistory - A function that retrieves and summarizes the claim history.
+ * - RetrieveAndSummarizeClaimHistoryInput - The input type for the retrieveAndSummarizeClaimHistory function.
+ * - RetrieveAndSummarizeClaimHistoryOutput - The return type for the retrieveAndSummarizeClaimHistory function.
+ */
+
+import {ai} from '@/ai/genkit';
+import {z} from 'genkit';
+
+const RetrieveAndSummarizeClaimHistoryInputSchema = z.object({
+  userId: z.string().describe('The ID of the user.'),
+  combinedText: z.string().describe('The combined OCR text of the current claim.'),
+});
+export type RetrieveAndSummarizeClaimHistoryInput = z.infer<typeof RetrieveAndSummarizeClaimHistoryInputSchema>;
+
+const RetrieveAndSummarizeClaimHistoryOutputSchema = z.object({
+  summary: z.string().describe('A summary of the claim history for the user.'),
+});
+export type RetrieveAndSummarizeClaimHistoryOutput = z.infer<typeof RetrieveAndSummarizeClaimHistoryOutputSchema>;
+
+async function getClaimHistory(userId: string): Promise<string[]> {
+  // TODO: Implement database logic to retrieve claim history for the user.
+  // This is a placeholder implementation.
+  console.log('retrieving claim history for userId', userId);
+  return [];
+}
+
+export async function retrieveAndSummarizeClaimHistory(input: RetrieveAndSummarizeClaimHistoryInput): Promise<RetrieveAndSummarizeClaimHistoryOutput> {
+  return retrieveAndSummarizeClaimHistoryFlow(input);
+}
+
+const claimHistoryPrompt = ai.definePrompt({
+  name: 'claimHistoryPrompt',
+  input: {schema: RetrieveAndSummarizeClaimHistoryInputSchema},
+  output: {schema: RetrieveAndSummarizeClaimHistoryOutputSchema},
+  prompt: `You are an expert medical claim summarizer.
+
+  Summarize the claim history for the user, and identify any trends or anomalies.
+
+  User ID: {{{userId}}}
+  Current Claim Text: {{{combinedText}}}
+  Claim History: {{{claimHistory}}}
+  `,
+});
+
+const retrieveAndSummarizeClaimHistoryFlow = ai.defineFlow(
+  {
+    name: 'retrieveAndSummarizeClaimHistoryFlow',
+    inputSchema: RetrieveAndSummarizeClaimHistoryInputSchema,
+    outputSchema: RetrieveAndSummarizeClaimHistoryOutputSchema,
+  },
+  async input => {
+    const claimHistory = await getClaimHistory(input.userId);
+    const {output} = await claimHistoryPrompt({
+      ...input,
+      claimHistory: claimHistory.join('\n'),
+    });
+    return output!;
+  }
+);
