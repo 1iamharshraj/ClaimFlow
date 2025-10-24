@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview Analyzes medical claim OCR text, extracts information, applies insurance rules, and generates a JSON output.
+ * @fileOverview Analyzes medical claim OCR text from multiple documents, extracts information, applies insurance rules, and generates a JSON output.
  *
  * - analyzeClaimAndGenerateJSON - A function that handles the claim analysis and JSON generation process.
  * - AnalyzeClaimInput - The input type for the analyzeClaimAndGenerateJSON function.
@@ -11,10 +11,10 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const AnalyzeClaimInputSchema = z.object({
-  fileDataUri: z
-    .string()
+  fileDataUris: z
+    .array(z.string())
     .describe(
-      "A photo or PDF of a medical claim document, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "An array of photos or PDFs of medical claim documents, each as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
 });
 export type AnalyzeClaimInput = z.infer<typeof AnalyzeClaimInputSchema>;
@@ -42,7 +42,7 @@ export async function analyzeClaimAndGenerateJSON(
   return analyzeClaimFlow(input);
 }
 
-const systemPrompt = `You are a meticulous medical claims analyst AI. Your task is to analyze medical documents (like discharge summaries, prescriptions, or claim forms) and determine the claim outcome based on a standard Indian health insurance policy.
+const systemPrompt = `You are a meticulous medical claims analyst AI. Your task is to analyze multiple medical documents (like discharge summaries, prescriptions, or claim forms) and determine the claim outcome based on a standard Indian health insurance policy.
 
 You must extract the required information and return a single, valid JSON object. Do not include any extra text, markdown formatting, or explanations outside of the JSON structure.
 
@@ -51,11 +51,14 @@ Policy Rules to Apply:
 - Medicine Co-pay: 20% (patient pays 20%, insurance covers 80%).
 - Surgery Coverage: 80% (insurance covers 80%).
 
-If any information is missing from the document, make a reasonable, conservative estimate and explicitly state your assumption in the 'Reasoning' field.`;
+If any information is missing from the document, make a reasonable, conservative estimate and explicitly state your assumption in the 'Reasoning' field. Synthesize information from all provided documents to get a complete picture.`;
 
-const userPrompt = `Analyze the following claim document. Perform OCR and extract the necessary information. Based on the diagnosis and the provided policy rules, calculate the approved amount and determine the claim status.
+const userPrompt = `Analyze the following claim documents. Perform OCR and extract the necessary information from all of them. Based on the diagnosis and the provided policy rules, calculate the approved amount and determine the claim status.
 
-Claim Document: {{media url=fileDataUri}}
+{{#each fileDataUris}}
+--- Document ---
+{{media url=this}}
+{{/each}}
 
 Strictly adhere to the JSON output format defined in the schema. Your entire response must be only the JSON object.`;
 

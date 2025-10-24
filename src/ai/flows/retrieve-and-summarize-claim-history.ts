@@ -37,13 +37,20 @@ const claimHistoryPrompt = ai.definePrompt({
   name: 'claimHistoryPrompt',
   input: {schema: RetrieveAndSummarizeClaimHistoryInputSchema},
   output: {schema: RetrieveAndSummarizeClaimHistoryOutputSchema},
-  prompt: `You are an expert medical claim summarizer.
+  system: `You are an expert medical claim summarizer. Your task is to analyze a user's past claim history in conjunction with their current claim's text to identify trends, anomalies, or relevant patterns. Provide a concise summary.`,
+  prompt: `Please summarize the claim history for the user with ID {{{userId}}}.
 
-  Summarize the claim history for the user, and identify any trends or anomalies.
+Current Claim's Extracted Text:
+---
+{{{combinedText}}}
+---
 
-  User ID: {{{userId}}}
-  Current Claim Text: {{{combinedText}}}
-  Claim History: {{{claimHistory}}}
+Past Claim History:
+---
+{{{claimHistory}}}
+---
+
+Based on all the provided information, generate a brief summary identifying any notable trends, recurring issues, or anomalies.
   `,
 });
 
@@ -57,7 +64,7 @@ const retrieveAndSummarizeClaimHistoryFlow = ai.defineFlow(
     const claimHistory = await getClaimHistory(input.userId);
     const {output} = await claimHistoryPrompt({
       ...input,
-      claimHistory: claimHistory.join('\n'),
+      claimHistory: claimHistory.join('\n\n---\n\n'),
     });
     return output!;
   }

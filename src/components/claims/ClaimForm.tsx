@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -19,7 +18,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { ClaimResultCard } from "./ClaimResultCard";
@@ -27,7 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { saveClaim } from "@/lib/firebase/firestore";
 
 const formSchema = z.object({
-  file: z.instanceof(File).refine(file => file.size > 0, { message: "Please upload a file." }),
+  files: z.array(z.instanceof(File)).min(1, "Please upload at least one file."),
 });
 
 export function ClaimForm() {
@@ -37,63 +35,72 @@ export function ClaimForm() {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
+    defaultValues: {
+      files: [],
+    }
   });
   
-  const { getRootProps, getInputProps, isDragActive, acceptedFiles } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop: (acceptedFiles) => {
-      form.setValue("file", acceptedFiles[0], { shouldValidate: true });
+      const currentFiles = form.getValues("files") || [];
+      form.setValue("files", [...currentFiles, ...acceptedFiles], { shouldValidate: true });
     },
     accept: {
       'image/*': ['.jpeg', '.png', '.jpg'],
       'application/pdf': ['.pdf'],
     },
-    multiple: false
+    multiple: true
   });
 
-  const selectedFile = form.watch("file");
+  const selectedFiles = form.watch("files");
 
-  const removeFile = () => {
-    form.resetField("file");
+  const removeFile = (index: number) => {
+    const currentFiles = [...(form.getValues("files") || [])];
+    currentFiles.splice(index, 1);
+    form.setValue("files", currentFiles, { shouldValidate: true });
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     setResult(null);
 
-    const reader = new FileReader();
-    reader.readAsDataURL(values.file);
-    reader.onload = async () => {
-      const fileDataUri = reader.result as string;
+    const fileDataUris = await Promise.all(values.files.map(file => {
+      return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+      });
+    }));
 
-      const actionResult = await analyzeClaimAction({ fileDataUri });
+    try {
+        const actionResult = await analyzeClaimAction({ fileDataUris });
 
-      if (actionResult.success && actionResult.data) {
-        setResult(actionResult.data);
-        try {
-          // We are not saving the ocrText anymore as we don't have it on the client
-          await saveClaim("Uploaded File", actionResult.data);
-        } catch (error) {
-           toast({
+        if (actionResult.success && actionResult.data) {
+            setResult(actionResult.data);
+            try {
+            await saveClaim("Multiple Files Uploaded", actionResult.data);
+            } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Error Saving Claim",
+                description: "The analysis was successful, but the claim could not be saved to your history.",
+            });
+            }
+        } else {
+            toast({
             variant: "destructive",
-            title: "Error Saving Claim",
-            description: "The analysis was successful, but the claim could not be saved to your history.",
-          });
+            title: "Analysis Failed",
+            description: actionResult.error || "An unknown error occurred during analysis.",
+            });
         }
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Analysis Failed",
-          description: actionResult.error || "An unknown error occurred during analysis.",
-        });
-      }
-      setLoading(false);
-    };
-    reader.onerror = () => {
+    } catch (error) {
         toast({
             variant: "destructive",
-            title: "File Read Error",
-            description: "Could not read the uploaded file.",
+            title: "File Processing Error",
+            description: "There was an error processing the uploaded files.",
         });
+    } finally {
         setLoading(false);
     }
   }
@@ -103,7 +110,7 @@ export function ClaimForm() {
       <CardHeader>
         <CardTitle>Submit a New Claim</CardTitle>
         <CardDescription>
-            Upload an image or PDF of your medical claim document below.
+            Upload one or more images or PDFs of your medical claim documents below.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -111,10 +118,10 @@ export function ClaimForm() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <FormField
               control={form.control}
-              name="file"
-              render={({ field }) => (
+              name="files"
+              render={() => (
                 <FormItem>
-                  <FormLabel>Claim Document</FormLabel>
+                  <FormLabel>Claim Documents</FormLabel>
                   <FormControl>
                     <div>
                       <div
@@ -126,22 +133,27 @@ export function ClaimForm() {
                         <input {...getInputProps()} />
                         <UploadCloud className="w-12 h-12 text-muted-foreground" />
                         <p className="mt-2 text-sm text-muted-foreground">
-                          {isDragActive ? 'Drop the file here...' : "Drag 'n' drop a file here, or click to select a file"}
+                          {isDragActive ? 'Drop the files here...' : "Drag 'n' drop files here, or click to select files"}
                         </p>
                         <p className="text-xs text-muted-foreground">Image or PDF files are accepted.</p>
                       </div>
-                      {selectedFile && (
-                        <div className="mt-4 flex items-center justify-between p-3 border rounded-lg bg-secondary">
-                          <div className="flex items-center gap-3">
-                            <FileIcon className="h-6 w-6 text-secondary-foreground" />
-                            <div className="text-sm">
-                              <p className="font-medium">{selectedFile.name}</p>
-                              <p className="text-muted-foreground">{(selectedFile.size / 1024).toFixed(2)} KB</p>
-                            </div>
-                          </div>
-                          <Button variant="ghost" size="icon" onClick={removeFile}>
-                            <X className="h-4 w-4" />
-                          </Button>
+
+                      {selectedFiles.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                            {selectedFiles.map((file, index) => (
+                                <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-secondary">
+                                    <div className="flex items-center gap-3">
+                                    <FileIcon className="h-6 w-6 text-secondary-foreground" />
+                                    <div className="text-sm">
+                                        <p className="font-medium">{file.name}</p>
+                                        <p className="text-muted-foreground">{(file.size / 1024).toFixed(2)} KB</p>
+                                    </div>
+                                    </div>
+                                    <Button variant="ghost" size="icon" onClick={() => removeFile(index)}>
+                                    <X className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            ))}
                         </div>
                       )}
                     </div>
@@ -150,7 +162,7 @@ export function ClaimForm() {
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={loading || !selectedFile}>
+            <Button type="submit" disabled={loading || selectedFiles.length === 0}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Analyze Claim
             </Button>
@@ -162,4 +174,3 @@ export function ClaimForm() {
     </Card>
   );
 }
-

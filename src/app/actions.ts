@@ -2,10 +2,10 @@
 
 import { analyzeClaimAndGenerateJSON } from "@/ai/flows/analyze-claim-and-generate-json";
 
-export async function analyzeClaimAction(formData: { fileDataUri: string }) {
+export async function analyzeClaimAction(formData: { fileDataUris: string[] }) {
   try {
     const result = await analyzeClaimAndGenerateJSON({
-      fileDataUri: formData.fileDataUri,
+      fileDataUris: formData.fileDataUris,
     });
     return { success: true, data: result };
   } catch (error) {
