@@ -11,10 +11,10 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const AnalyzeClaimInputSchema = z.object({
-  combined_text: z
+  fileDataUri: z
     .string()
     .describe(
-      'The combined OCR text from the medical claim document, including discharge summaries, prescriptions, and claim lists.'
+      "A photo or PDF of a medical claim document, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
 });
 export type AnalyzeClaimInput = z.infer<typeof AnalyzeClaimInputSchema>;
@@ -42,16 +42,17 @@ export async function analyzeClaimAndGenerateJSON(
   return analyzeClaimFlow(input);
 }
 
-const systemPrompt = `You are a concise medical-claims assistant. Read merged OCR text (discharge, prescription, claim list) and return a single valid JSON object with keys:
+const systemPrompt = `You are a concise medical-claims assistant. Analyze the provided document (could be a discharge summary, prescription, or claim list) and return a single valid JSON object with keys:
 - ICD_Codes (array of codes)
 - Total_Claimed_Amount (number, INR)
 - Claim_Status ("APPROVED" or "REJECTED")
 - Approved_Amount (number, INR)
 - Reasoning (one-line)
-Do not include any extra text or markdown fences. If information is missing, estimate conservatively and add a short note in Reasoning.`
+Do not include any extra text or markdown fences. If information is missing, estimate conservatively and add a short note in Reasoning.`;
 
-const userPrompt = `Here is the combined OCR text: {{{combined_text}}}
-Extract ICD codes, total claimed amount, decide approval using standard Indian policy rules (room ₹5000/day, medicine 20% copay, surgeries 80% coverage). Return only valid JSON.`
+const userPrompt = `Here is the claim document: {{media url=fileDataUri}}
+Perform OCR and extract ICD codes, total claimed amount, and decide approval using standard Indian policy rules (e.g., room rent cap at ₹5000/day, 20% copay on medicines, 80% coverage for surgeries). Return only valid JSON.`;
+
 
 const prompt = ai.definePrompt({
   name: 'analyzeClaimPrompt',
