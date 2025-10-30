@@ -1,11 +1,7 @@
 "use client";
 
-import { ClaimForm } from "@/components/claims/ClaimForm";
+import { ChatClaimInterface } from "@/components/claims/ChatClaimInterface";
 
 export default function RootPage() {
-  return (
-    <div className="container mx-auto">
-      <ClaimForm />
-    </div>
-  );
+  return <ChatClaimInterface />;
 }

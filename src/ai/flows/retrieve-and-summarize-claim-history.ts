@@ -33,9 +33,15 @@ export async function retrieveAndSummarizeClaimHistory(input: RetrieveAndSummari
   return retrieveAndSummarizeClaimHistoryFlow(input);
 }
 
+const ClaimHistoryPromptInputSchema = z.object({
+  userId: z.string().describe('The ID of the user.'),
+  combinedText: z.string().describe('The combined OCR text of the current claim.'),
+  claimHistory: z.string().describe('The past claim history formatted as a string.'),
+});
+
 const claimHistoryPrompt = ai.definePrompt({
   name: 'claimHistoryPrompt',
-  input: {schema: RetrieveAndSummarizeClaimHistoryInputSchema},
+  input: {schema: ClaimHistoryPromptInputSchema},
   output: {schema: RetrieveAndSummarizeClaimHistoryOutputSchema},
   system: `You are an expert medical claim summarizer. Your task is to analyze a user's past claim history in conjunction with their current claim's text to identify trends, anomalies, or relevant patterns. Provide a concise summary.`,
   prompt: `Please summarize the claim history for the user with ID {{{userId}}}.
