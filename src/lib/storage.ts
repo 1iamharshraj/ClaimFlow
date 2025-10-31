@@ -86,7 +86,7 @@ export function getChatSession(sessionId: string): ChatSession | null {
 }
 
 export function generateSessionTitle(result: ClaimAnalysisResponse['data']): string {
-  const status = result?.claim_decision?.status || 'Pending';
+  const status = result?.claim_status?.status || 'Pending';
   const amount = result?.total_claimed_amount || 0;
   return `${status} - ₹${amount.toLocaleString('en-IN')}`;
 }

@@ -70,7 +70,7 @@ export function ChatClaimInterface() {
   const createNewSession = () => {
     const newSession: ChatSession = {
       id: Date.now().toString(),
-      title: "New Claim Analysis",
+      title: "Check Coverage",
       createdAt: Date.now(),
       updatedAt: Date.now(),
       messages: [],
@@ -262,10 +262,10 @@ export function ChatClaimInterface() {
       const apiResult = await response.json();
       
       if (apiResult.status === 'success' && apiResult.data) {
-        const status = apiResult.data.claim_decision?.status || 'Pending';
+        const status = apiResult.data.claim_status?.status || 'Pending';
         const amount = apiResult.data.total_claimed_amount || 0;
-        const approved = apiResult.data.claim_decision?.approved_amount || 0;
-        const reasoning = apiResult.data.claim_decision?.reasoning || 'Analysis complete.';
+        const approved = apiResult.data.claim_status?.approved_amount || 0;
+        const reasoning = apiResult.data.claim_status?.reasoning || 'Analysis complete.';
         
         const assistantMessage: ChatMessage = {
           id: (Date.now() + 1).toString(),
@@ -360,7 +360,7 @@ export function ChatClaimInterface() {
                   size="lg"
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  Create New Session
+                  Create new analysis Check Coverage
                 </Button>
               </CardContent>
             </Card>
@@ -369,7 +369,7 @@ export function ChatClaimInterface() {
           <ScrollArea className="flex-1">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 max-w-7xl mx-auto w-full px-6">
               {sessions.map((session) => {
-                const status = session.result?.claim_decision?.status;
+                const status = session.result?.claim_status?.status;
                 const isApproved = status === 'APPROVED';
                 
                 return (
